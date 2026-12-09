@@ -1,0 +1,17 @@
+# Build outputs
+build/
+
+# Portable release bundles
+portable/
+portable_nocaptions/
+*.tar.gz
+*.zip
+
+# ASR model weights (download separately)
+models/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*~
+*.swp

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Frame Recorder
+GenericName=VR Screen Recorder
+Comment=Record Steam Frame screen and audio with live captions
+Exec=/home/steamos/FrameRecorder/run.sh
+Icon=/home/steamos/FrameRecorder/frame_recorder.svg
+Terminal=false
+Categories=Game;AudioVideo;Utility;
+Keywords=VR;Recording;SteamFrame;Captions;
+StartupNotify=false
