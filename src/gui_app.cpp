@@ -34,7 +34,7 @@
 namespace {
 
 constexpr int kWinW    = 680;
-constexpr int kWinH    = 820;
+constexpr int kWinH    = 876;
 constexpr int kFontH   = 19;
 constexpr int kPadX    = 22;
 constexpr int kBtnW    = 260;
@@ -163,7 +163,8 @@ int main() {
     const int crfY      = encoderY + 56;
     const int keyY      = crfY + 56;
     const int cpuY      = keyY + 56;
-    const int micY      = cpuY + 60;
+    const int discordY  = cpuY + 56;
+    const int micY      = discordY + 60;
     const int overlayY  = micY + 48;
     const int captY     = overlayY + 50;
     const int captLX     = kPadX + kCheckBox + 12;
@@ -226,6 +227,18 @@ int main() {
     const int cpuOptCount = 2;
     for (int i = 0; i < cpuOptCount; i++)
         cpuOpts[i].x = kPadX + i * 168;
+
+    // Discord export size limit options (clickable — 0 = off)
+    struct { int mb; const char* label; int x; } discordOpts[] = {
+        {  0, "Off",    0},
+        { 20, "20 MB",  0},
+        { 50, "50 MB",  0},
+        {100, "100 MB", 0},
+        {200, "200 MB", 0},
+    };
+    const int discordOptCount = 5;
+    for (int i = 0; i < discordOptCount; i++)
+        discordOpts[i].x = kPadX + i * 84;
 
     // ── Redraw function ────────────────────────────────────────────────────
     auto redraw = [&]() {
@@ -331,6 +344,17 @@ int main() {
             else { XSetForeground(dpy, gcT, cTxt); XDrawR(dpy, win, gcT, cpuOpts[i].x - 2, cpuY + kLabelGap, 155, kOptionH); }
             XSetForeground(dpy, gcT, sel ? cBg : cTxt);
             XDrawS(dpy, win, gcT, cpuOpts[i].x + 6, cpuY + kLabelGap + 17, cpuOpts[i].label);
+        }
+
+        // ── Discord export row ──────────────────────────────────────
+        XSetForeground(dpy, gcT, cTxt);
+        XDrawS(dpy, win, gcT, kPadX, discordY, "Discord Export (auto-compress copy if over cap):");
+        for (int i = 0; i < discordOptCount; i++) {
+            bool sel = (recorder.discordLimitMb() == discordOpts[i].mb);
+            if (sel) { XSetForeground(dpy, gcA, cAcc); XFillR(dpy, win, gcA, discordOpts[i].x - 2, discordY + kLabelGap, 76, kOptionH); }
+            else { XSetForeground(dpy, gcT, cTxt); XDrawR(dpy, win, gcT, discordOpts[i].x - 2, discordY + kLabelGap, 76, kOptionH); }
+            XSetForeground(dpy, gcT, sel ? cBg : cTxt);
+            XDrawS(dpy, win, gcT, discordOpts[i].x + 4, discordY + kLabelGap + 17, discordOpts[i].label);
         }
 
         // ── Microphone checkbox ──────────────────────────────────
@@ -523,6 +547,16 @@ int main() {
                     recorder.setCpuMode(cpuOpts[i].mode);
                     dirty = true;
                 }
+                break;
+            }
+        }
+
+        // ── Discord export selector clicks ──────────────────────────
+        for (int i = 0; i < discordOptCount; i++) {
+            if (mx >= discordOpts[i].x - 2 && mx <= discordOpts[i].x + 74 &&
+                my >= discordY + kLabelGap && my <= discordY + kLabelGap + kOptionH) {
+                recorder.setDiscordLimitMb(discordOpts[i].mb);
+                dirty = true;
                 break;
             }
         }

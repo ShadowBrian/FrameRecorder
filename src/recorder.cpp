@@ -101,6 +101,7 @@ void Recorder::setKeyframeInterval(int gop) { keyframeInterval_ = gop;    saveCo
 void Recorder::setCpuMode(int mode)         { cpuMode_ = mode;            saveConfig(); }
 void Recorder::setMicEnabled(bool on)      { micEnabled_ = on;          saveConfig(); }
 void Recorder::setOverlayEnabled(bool on)  { overlayEnabled_ = on;      saveConfig(); }
+void Recorder::setDiscordLimitMb(int mb)   { discordLimitMb_ = mb;      saveConfig(); }
 
 static std::string configPath() {
     return std::string(getenv("HOME")) + "/.frame_recorder_config";
@@ -121,6 +122,7 @@ void Recorder::loadConfig() {
         else if (line.rfind("cpu_mode=", 0) == 0) cpuMode_ = std::stoi(line.substr(9));
         else if (line.rfind("mic_enabled=", 0) == 0) micEnabled_ = (line.substr(12) == "1");
         else if (line.rfind("overlay_enabled=", 0) == 0) overlayEnabled_ = (line.substr(16) == "1");
+        else if (line.rfind("discord_limit_mb=", 0) == 0) discordLimitMb_ = std::stoi(line.substr(17));
     }
 }
 
@@ -137,6 +139,7 @@ void Recorder::saveConfig() const {
         f << "cpu_mode="         << cpuMode_  << "\n";
         f << "mic_enabled="     << (micEnabled_ ? "1" : "0") << "\n";
         f << "overlay_enabled=" << (overlayEnabled_ ? "1" : "0") << "\n";
+        f << "discord_limit_mb=" << discordLimitMb_ << "\n";
     }
 }
 
@@ -336,6 +339,37 @@ void Recorder::exportMp4Copy() {
       << " ; rc=$? ; if [ $rc -ne 0 ]; then rm -f " << shellQuote(mp4) << " ; fi"
       << " ; printf '%s rc=%d %s\\n' \"$(date '+%F %T')\" $rc "
       << shellQuote(mp4) << " >> " << shellQuote(log);
+
+    if (discordLimitMb_ > 0) {
+        std::filesystem::path dPath = mp4Path.parent_path() /
+            (mp4Path.stem().string() + "_discord_" + std::to_string(discordLimitMb_) + "MB.mp4");
+        const std::string dmp4 = dPath.string();
+        const long long limitBytes = (long long)discordLimitMb_ * 1000LL * 1000LL;
+        c << " ; if [ $rc -eq 0 ] && [ -f " << shellQuote(mp4) << " ]; then"
+          << " sz=$(stat -c%s " << shellQuote(mp4) << " 2>/dev/null || echo 0);"
+          << " if [ \"$sz\" -gt " << limitBytes << " ]; then"
+          << " dur=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "
+          << shellQuote(mp4) << " 2>/dev/null);"
+          << " if [ -n \"$dur\" ]; then"
+          << " read -r v_kbps a_kbps vf <<EOF\n"
+          << "$(awk -v mb=" << discordLimitMb_ << " -v d=\"$dur\" 'BEGIN {"
+          << " if (d <= 0.1) d = 1;"
+          << " tot = int((mb * 950000 * 8) / (d * 1000));"
+          << " a = (tot < 400) ? 64 : 96;"
+          << " v = tot - a; if (v < 150) v = 150;"
+          << " vf = (v < 800) ? \"scale=-2:480\" : ((v < 2000) ? \"scale=-2:720\" : \"null\");"
+          << " printf \"%d %d %s\\n\", v, a, vf;"
+          << " }')\n"
+          << "EOF\n"
+          << " vf_arg=\"\"; if [ \"$vf\" != \"null\" ]; then vf_arg=\"-vf $vf\"; fi;"
+          << " nice -n 10 ffmpeg -v error -y -i " << shellQuote(mp4)
+          << " $vf_arg -c:v libx264 -preset veryfast -b:v ${v_kbps}k -maxrate ${v_kbps}k -bufsize $((v_kbps * 2))k"
+          << " -c:a aac -b:a ${a_kbps}k -movflags +faststart " << shellQuote(dmp4) << ";"
+          << " drc=$?; if [ $drc -ne 0 ]; then rm -f " << shellQuote(dmp4) << "; fi;"
+          << " printf '%s discord_rc=%d %s\\n' \"$(date '+%F %T')\" $drc "
+          << shellQuote(dmp4) << " >> " << shellQuote(log) << ";"
+          << " fi; fi; fi";
+    }
 
     fprintf(stdout, "[Recorder] Writing MP4 copy: %s\n", mp4.c_str());
     if (!platform::spawnDetached(c.str().c_str())) {

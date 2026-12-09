@@ -26,6 +26,8 @@ public:
     bool micEnabled()      const { return micEnabled_; }
     void setOverlayEnabled(bool on);
     bool overlayEnabled()  const { return overlayEnabled_; }
+    void setDiscordLimitMb(int mb);
+    int  discordLimitMb()  const { return discordLimitMb_; }
     int  videoWidth()       const { return videoW_; }
     int  videoHeight()      const { return videoH_; }
     int  fps()              const { return fps_; }
@@ -70,5 +72,6 @@ private:
     int cpuMode_   = 0;             // 0=game-friendly (cores 4-7), 1=max (0-7)
     bool micEnabled_ = true;        // record microphone audio
     bool overlayEnabled_ = true;    // show VR recording indicator overlay
+    int  discordLimitMb_ = 0;       // 0=off, else target MB (20, 50, 100, 200)
     std::string currentFile_;       // output file of the in-progress recording
 };

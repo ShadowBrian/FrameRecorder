@@ -47,6 +47,7 @@ bash install.sh
 | Quality | High, Mid, Low, Min |
 | Keyframes | 1s, 2s, 4s intervals |
 | CPU | Game-friendly (cores 4-7) or Maximum (all cores) |
+| Discord Export | Off, 20 MB, 50 MB, 100 MB, 200 MB (auto-compresses a `*_discord_<N>MB.mp4` copy in the background if the `.mp4` exceeds the cap) |
 | Audio | Microphone toggle (system audio is always recorded) |
 | Live Captions | Parakeet ASR real-time transcription |
 
