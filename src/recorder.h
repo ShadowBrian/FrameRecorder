@@ -49,6 +49,8 @@ public:
 
     // Path to shared state file (used for cross-process communication)
     static std::string stateFilePath();
+    // Path to background export status file (MP4 remux / Discord compression)
+    static std::string exportStatusFilePath();
     // Update shared state
     void updateStateFile(bool recording, bool captions);
 

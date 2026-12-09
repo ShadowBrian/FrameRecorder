@@ -283,6 +283,8 @@ bool Recorder::start(std::string& error) {
 
     currentFile_ = outFile;
     proc_ = proc;
+    std::error_code ec;
+    std::filesystem::remove(exportStatusFilePath(), ec);
     updateStateFile(true, false);
     fprintf(stdout, "[Recorder] Recording started: %s\n", outFile.c_str());
     return true;
@@ -314,6 +316,10 @@ static std::string remuxLogPath() {
     return std::string(getenv("HOME")) + "/.frame_recorder_remux.log";
 }
 
+std::string Recorder::exportStatusFilePath() {
+    return std::string(getenv("HOME")) + "/.frame_recorder_export_status";
+}
+
 void Recorder::exportMp4Copy() {
     if (currentFile_.empty()) return;
     const std::string mkv = currentFile_;
@@ -328,6 +334,11 @@ void Recorder::exportMp4Copy() {
     mp4Path.replace_extension(".mp4");
     const std::string mp4 = mp4Path.string();
     const std::string log = remuxLogPath();
+    const std::string stFile = exportStatusFilePath();
+    {
+        std::ofstream sf(stFile);
+        if (sf.is_open()) sf << "Writing MP4 copy...";
+    }
 
     // Stream copy — no re-encode, so a multi-GB session costs seconds. The
     // index goes first (+faststart) so the result streams/uploads cleanly.
@@ -336,7 +347,8 @@ void Recorder::exportMp4Copy() {
     std::ostringstream c;
     c << "ffmpeg -v error -y -i " << shellQuote(mkv)
       << " -c copy -movflags +faststart " << shellQuote(mp4)
-      << " ; rc=$? ; if [ $rc -ne 0 ]; then rm -f " << shellQuote(mp4) << " ; fi"
+      << " ; rc=$? ; if [ $rc -ne 0 ]; then rm -f " << shellQuote(mp4)
+      << " ; printf 'MP4 export failed (MKV saved)' > " << shellQuote(stFile) << " ; fi"
       << " ; printf '%s rc=%d %s\\n' \"$(date '+%F %T')\" $rc "
       << shellQuote(mp4) << " >> " << shellQuote(log);
 
@@ -347,7 +359,10 @@ void Recorder::exportMp4Copy() {
         const long long limitBytes = (long long)discordLimitMb_ * 1000LL * 1000LL;
         c << " ; if [ $rc -eq 0 ] && [ -f " << shellQuote(mp4) << " ]; then"
           << " sz=$(stat -c%s " << shellQuote(mp4) << " 2>/dev/null || echo 0);"
-          << " if [ \"$sz\" -gt " << limitBytes << " ]; then"
+          << " if [ \"$sz\" -le " << limitBytes << " ]; then"
+          << " printf 'MP4 ready! (already under " << discordLimitMb_ << " MB)' > " << shellQuote(stFile) << ";"
+          << " else"
+          << " printf 'MP4 ready! Compressing " << discordLimitMb_ << " MB Discord copy...' > " << shellQuote(stFile) << ";"
           << " dur=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "
           << shellQuote(mp4) << " 2>/dev/null);"
           << " if [ -n \"$dur\" ]; then"
@@ -365,10 +380,14 @@ void Recorder::exportMp4Copy() {
           << " nice -n 10 ffmpeg -v error -y -i " << shellQuote(mp4)
           << " $vf_arg -c:v libx264 -preset veryfast -b:v ${v_kbps}k -maxrate ${v_kbps}k -bufsize $((v_kbps * 2))k"
           << " -c:a aac -b:a ${a_kbps}k -movflags +faststart " << shellQuote(dmp4) << ";"
-          << " drc=$?; if [ $drc -ne 0 ]; then rm -f " << shellQuote(dmp4) << "; fi;"
+          << " drc=$?; if [ $drc -ne 0 ]; then rm -f " << shellQuote(dmp4)
+          << " ; printf 'MP4 ready! (Discord compression failed)' > " << shellQuote(stFile)
+          << " ; else printf 'MP4 + " << discordLimitMb_ << " MB Discord copy ready!' > " << shellQuote(stFile) << "; fi;"
           << " printf '%s discord_rc=%d %s\\n' \"$(date '+%F %T')\" $drc "
           << shellQuote(dmp4) << " >> " << shellQuote(log) << ";"
-          << " fi; fi; fi";
+          << " else printf 'MP4 ready!' > " << shellQuote(stFile) << "; fi; fi; fi";
+    } else {
+        c << " ; if [ $rc -eq 0 ]; then printf 'MP4 ready!' > " << shellQuote(stFile) << "; fi";
     }
 
     fprintf(stdout, "[Recorder] Writing MP4 copy: %s\n", mp4.c_str());

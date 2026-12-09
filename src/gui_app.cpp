@@ -649,6 +649,24 @@ int main() {
             }
         }
 
+        // Poll background MP4 remux / Discord compression status when idle
+        if (!recorder.isRecording()) {
+            static auto lastExportCheck = std::chrono::steady_clock::now();
+            auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - lastExportCheck).count() > 500) {
+                lastExportCheck = now;
+                std::ifstream sf(Recorder::exportStatusFilePath());
+                if (sf.is_open()) {
+                    std::string line;
+                    std::getline(sf, line);
+                    if (!line.empty() && line != statusText) {
+                        statusText = line;
+                        dirty = true;
+                    }
+                }
+            }
+        }
+
         // Read captions text from file (when enabled)
         if (showCaptionsOption && captions.enabled) {
             static auto lastCaptionCheck = std::chrono::steady_clock::now();
