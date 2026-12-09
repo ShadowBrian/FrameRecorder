@@ -38,7 +38,7 @@ sudo pacman -S --needed --noconfirm \
 
 # ── 3. Build ──────────────────────────────────────────────────────────────
 echo "[3/5] Configuring build..."
-cmake -B "$DIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_LLAMAFILE=OFF -Wno-dev 2>&1 | tail -5
+cmake -B "$DIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_LLAMAFILE=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -Wno-dev 2>&1 | tail -5
 
 echo "[4/5] Building (parakeet + ggml takes a while)..."
 cmake --build "$DIR/build" -j$(nproc) 2>&1
