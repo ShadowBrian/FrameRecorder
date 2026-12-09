@@ -68,3 +68,7 @@ You can safely delete the `.mkv` once you've verified the `.mp4` if you want to 
 ## Support
 
 If something goes wrong, check that SteamVR is running and that `/dev/video99` is available for screen capture. The captions feature requires the ASR model (`models/parakeet-120m-f16.gguf`) — if missing, download it from [Hugging Face](https://huggingface.co/nvidia/parakeet-ctc-120m).
+
+## Development Note
+
+This project was built with the help of an AI coding assistant (used to write, debug, and package the code while directed and tested on real Steam Frame hardware). All source code is included here so anyone can inspect it, build it themselves, or contribute improvements.
