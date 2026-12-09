@@ -57,10 +57,12 @@ bash install.sh
 
 ## Recordings
 
-Saved to `~/video_captures/`. Each session is recorded as Matroska (`.mkv`) — so
-an interrupted or crashed recording is still playable — and an `.mp4` copy with
-its index at the front (ready to upload) is written automatically once you stop
-recording.
+Saved to `~/video_captures/`. For stability and redundancy, FrameRecorder intentionally saves **both** an `.mkv` and an `.mp4` for every session:
+
+- **`.mkv` (live recording):** Written continuously while you record. Matroska clusters are self-contained on disk, so even if the headset crashes, loses power, or the recorder is force-killed mid-session, your footage is still playable.
+- **`.mp4` (post-recording copy):** Automatically remuxed from the `.mkv` as soon as you stop recording (with `faststart` metadata at the front, ready to share or upload).
+
+You can safely delete the `.mkv` once you've verified the `.mp4` if you want to save space.
 
 ## Support
 
