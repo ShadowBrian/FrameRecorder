@@ -1,31 +1,41 @@
 # FrameRecorder
 
-Screen & audio recorder for the Valve Steam Frame VR headset, with live Parakeet ASR captions displayed as a VR overlay.
+Screen & audio recorder for the Valve Steam Frame VR headset, with a VR recording indicator overlay and **optional** live Parakeet ASR captions.
 
-## Quick Start
+> **Live transcription / captions is completely optional.** You do not need to install or download any ASR model to use FrameRecorder — screen recording, audio mixing, and the VR recording indicator all work out of the box without it. The prebuilt release under [Releases](https://github.com/ShadowBrian/FrameRecorder/releases) ships without transcription to keep the download small; if you want live captions, you can build from source and download the Parakeet model separately.
 
-1. **Extract** the package anywhere
+## Quick Start (Prebuilt Release — No Transcription)
+
+1. **Download & extract** the latest `FrameRecorder-portable-nocaptions.tar.gz` (or `.zip`) from [Releases](https://github.com/ShadowBrian/FrameRecorder/releases) anywhere on your Steam Frame.
 
 2. **Run setup once** to add a KDE app menu entry:
-   ```
+   ```bash
    bash ~/FrameRecorder/setup.sh
    ```
 
-3. **Launch** from the KDE app menu ("Frame Recorder") or via terminal:
-   ```
+3. **Launch** from the KDE app menu (**Frame Recorder**) or via terminal:
+   ```bash
    bash ~/FrameRecorder/run.sh
    ```
 
-No compilation or internet connection needed — everything is bundled.
+No compilation or internet connection needed — everything required for recording is bundled.
+
+## Building from Source
+
+```bash
+git clone --recurse-submodules https://github.com/ShadowBrian/FrameRecorder.git
+cd FrameRecorder
+bash install.sh
+```
 
 ## What's Included
 
 | Component | Description |
 |-----------|-------------|
 | **VR recording indicator** | Red REC dot in headset while recording |
-| **Live captions** | Real-time speech transcription via NVIDIA Parakeet, displayed as a VR overlay |
-| **Recording** | v4l2 screen capture + mixed speaker/mic audio, hardware H.264 encode |
-| **Desktop GUI** | X11 control panel with Start/Stop, settings, and live captions preview |
+| **Recording** | v4l2 screen capture + mixed speaker/mic audio, software (x264) or hardware H.264 encode |
+| **Desktop GUI** | X11 control panel with Start/Stop and settings |
+| **Live captions *(optional)*** | Real-time speech transcription via NVIDIA Parakeet, displayed as a VR overlay (not included in the prebuilt release; requires downloading the model separately) |
 
 ## Settings
 
