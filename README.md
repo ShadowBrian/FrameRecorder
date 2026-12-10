@@ -68,7 +68,7 @@ Measured on Valve Steam Frame (8-core ARM64, Game-friendly mode):
 | **720p @ 30 fps** (x264, Mid/Low) | Very Light | ~40–50% (~5–6% total) | ~0% (unlocked) | ~120 MB | Demanding VR games, minimal overhead |
 | **1080p @ 30 fps** (x264, Mid / CRF 23) | Light | ~72–79% (~9–10% total) | ~0% (unlocked) | ~160 MB | Everyday recording (recommended default) |
 | **1080p @ 60 fps** (x264, High / CRF 18) | Moderate | ~124–128% (~15–16% total) | ~0% (unlocked) | ~120 MB | High-motion / 60 fps gameplay |
-| **Hardware (V4L2)** *(optional)* | Minimal CPU | Low CPU | Uses `h264_v4l2m2m` (may contend with streaming) | ~100 MB | Offline standalone use only; auto-falls back to x264 on driver crash |
+| **Hardware (V4L2)** *(optional)* | Minimal CPU | Low CPU | Uses `h264_v4l2m2m` (works alongside Steam Link, which only decodes) | ~100 MB | Lowest CPU overhead (standalone or Steam Link); auto-falls back to x264 if unavailable |
 | **Live Captions** *(optional)* | Extra CPU | Additional CPU on cores `4–7` (`nice -n 19`) | ~0% | +model RAM | Only when Parakeet ASR is enabled |
 
 *(Post-recording `.mp4` remuxing is a fast stream copy with no re-encode. Optional **Discord Export** runs in the background at low priority only if the `.mp4` exceeds your chosen size cap.)*
